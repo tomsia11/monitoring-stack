@@ -73,6 +73,7 @@ services:
     volumes:
       - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
       - alertmanager_data:/alertmanager
+      - ./alertmanager/secrets:/etc/alertmanager/secrets:ro
     ports:
       - "127.0.0.1:9093:9093"
     restart: unless-stopped

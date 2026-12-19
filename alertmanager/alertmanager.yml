@@ -1,5 +1,12 @@
 route:
-  receiver: default
+  receiver: telegram
+  group_by: [alertname]
+  group_wait: 30s
+  repeat_interval: 4h
 
 receivers:
-  - name: default
+  - name: telegram
+    telegram_configs:
+      - bot_token_file: /etc/alertmanager/secrets/telegram_token
+        chat_id: 9093165976        # tavo chat_id (skaičius)
+        message: "{{ range .Alerts }}{{ .Labels.severity }}: {{ .Annotations.summary }}\n{{ end }}"

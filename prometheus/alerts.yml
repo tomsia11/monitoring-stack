@@ -1,1 +1,36 @@
-groups: []
+groups:
+  - name: infrastructure
+    rules:
+      - alert: TaikinysNeveikia
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "{{ $labels.job }} ({{ $labels.instance }}) nepasiekiamas"
+
+      - alert: DiskasUzpildytas
+        expr: |
+          (1 - node_filesystem_avail_bytes{fstype!~"tmpfs|overlay|squashfs"}
+             / node_filesystem_size_bytes{fstype!~"tmpfs|overlay|squashfs"}) * 100 > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Diskas {{ $labels.mountpoint }} užpildytas {{ $value | printf \"%.0f\" }}%"
+
+      - alert: KonteinerisNukrito
+        expr: absent(container_last_seen{name="grafana"})
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Konteineris grafana neveikia"
+
+      - alert: AukstasCPU
+        expr: 100 - avg(rate(node_cpu_seconds_total{mode="idle"}[5m])) * 100 > 85
+        for: 10m
+        labels:
+          severity: warning
+        annotations:
+          summary: "CPU apkrova {{ $value | printf \"%.0f\" }}% jau 10 min."
