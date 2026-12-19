@@ -34,3 +34,13 @@ groups:
           severity: warning
         annotations:
           summary: "CPU apkrova {{ $value | printf \"%.0f\" }}% jau 10 min."
+
+      - alert: ApiKonteinerisNeveikia
+        expr: |
+          absent(container_last_seen{name="nifty_kepler"})
+          and on() (up{job="cadvisor"} == 1)
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "API konteineris neveikia"
