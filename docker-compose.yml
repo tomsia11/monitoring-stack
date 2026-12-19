@@ -1,5 +1,6 @@
 services:
   prometheus:
+    container_name: prometheus
     image: prom/prometheus:v3.9.1
 #    user: "1001:1001"
     volumes:
@@ -14,9 +15,43 @@ services:
     restart: unless-stopped
     networks:
       - monitoring
+    depends_on:
+      - cadvisor
+  grafana:
+    container_name: grafana
+    image: grafana/grafana:13.3-slim
+    volumes:
+      - grafana_data:/grafana
+    ports:
+      - 3000:3000
+    restart: unless-stopped
+    networks:
+      - monitoring
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+    depends_on:
+      - prometheus
+  cadvisor:
+    image: gcr.io/cadvisor/cadvisor:v0.55.1
+    container_name: cadvisor
+    ports:
+    - 8080:8080
+    volumes:
+    - /:/rootfs:ro
+    - /var/run:/var/run:rw
+    - /sys:/sys:ro
+    - /var/lib/docker/:/var/lib/docker:ro
+    depends_on:
+    - redis
+  redis:
+    image: redis:v8.8.6
+    container_name: redis
+    ports:
+    - 6379:6379
 
 volumes:
   prometheus_data:
+  grafana_data:
 
 networks:
   monitoring:
