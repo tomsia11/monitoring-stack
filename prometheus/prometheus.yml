@@ -1,6 +1,7 @@
 
 global:
   scrape_interval: 15s
+  scrape_timeout: 10s
   evaluation_interval: 15s
 
 scrape_configs:
@@ -8,3 +9,19 @@ scrape_configs:
     static_configs:
       - targets:
           - prometheus:9090
+  # Infrastructure monitoring with node_exporter
+  - job_name: 'node'
+    static_configs:
+      - targets:
+          - 'server1.prod.internal:9100'
+          - 'server2.prod.internal:9100'
+          - 'server3.prod.internal:9100'
+          - 'server4.prod.internal:9100'
+        labels:
+          datacenter: 'us-east-1'
+  # Docker container monitoring
+  - job_name: cadvisor
+    scrape_interval: 5s
+    static_configs:
+      - targets:
+      - cadvisor:8080
