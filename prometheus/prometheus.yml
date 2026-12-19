@@ -1,27 +1,28 @@
 
 global:
   scrape_interval: 15s
-  scrape_timeout: 10s
   evaluation_interval: 15s
 
+rule_files:
+  - /etc/prometheus/alerts.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
-  - job_name: prometheus
+  - job_name: 'prometheus'
     static_configs:
-      - targets:
-          - prometheus:9090
+      - targets: [ "prometheus:9090" ]
   # Infrastructure monitoring with node_exporter
   - job_name: 'node'
     static_configs:
-      - targets:
-          - 'server1.prod.internal:9100'
-          - 'server2.prod.internal:9100'
-          - 'server3.prod.internal:9100'
-          - 'server4.prod.internal:9100'
+      - targets: [ "node_exporter:9100" ]
         labels:
-          datacenter: 'us-east-1'
+          datacenter: 'serv'
   # Docker container monitoring
-  - job_name: cadvisor
+  - job_name: 'cadvisor'
     scrape_interval: 5s
     static_configs:
-      - targets:
-      - cadvisor:8080
+      - targets: [ "cadvisor:8080" ]

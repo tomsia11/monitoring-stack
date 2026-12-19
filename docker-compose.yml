@@ -5,16 +5,19 @@ services:
 #    user: "1001:1001"
     volumes:
       - ./prometheus/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./prometheus/alerts.yml:/etc/prometheus/alerts.yml:ro
       - prometheus_data:/prometheus
     command:
       - '--config.file=/etc/prometheus/prometheus.yml'
-#      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.path=/prometheus'
       - '--storage.tsdb.retention.time=15d'
+      - --web.enable-lifecycle              # leidžia perkrauti konfigą be restart
     ports:
-      - 9090:9090
+      - "127.0.0.1:9090:9090"
     restart: unless-stopped
     networks:
-      - monitoring
+      - back-tier
+      - front-tier
     depends_on:
       - cadvisor
   grafana:
@@ -22,37 +25,67 @@ services:
     image: grafana/grafana:13.3-slim
     volumes:
       - grafana_data:/grafana
+      - ./grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
     ports:
-      - 3000:3000
+      - 3001:3000
     restart: unless-stopped
     networks:
-      - monitoring
+      - back-tier
+      - front-tier
     environment:
-      GF_SECURITY_ADMIN_USER: admin
+      - GF_SECURITY_ADMIN_USER=${GRAFANA_USER:-admin}
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_PASSWORD}
     depends_on:
       - prometheus
+
+  node_exporter:
+    image: prom/node-exporter:v1.8.2
+    container_name: node_exporter
+    command:
+       - --path.rootfs=/host
+    pid: host
+    volumes:
+      - /:/host:ro
+    restart: unless-stopped  
+    networks:
+      - back-tier
   cadvisor:
     image: gcr.io/cadvisor/cadvisor:v0.55.1
     container_name: cadvisor
-    ports:
-    - 8080:8080
+    privileged: true
+    devices:
+     - /dev/kmsg
     volumes:
     - /:/rootfs:ro
-    - /var/run:/var/run:rw
+    - /var/run:/var/run:ro
     - /sys:/sys:ro
     - /var/lib/docker/:/var/lib/docker:ro
-    depends_on:
-    - redis
-  redis:
-    image: redis:v8.8.6
-    container_name: redis
+    - /dev/disk/:/dev/disk:ro
+    networks:
+      - back-tier
+
+  alertmanager:
+    image: prom/alertmanager:v0.27.0
+    container_name: alertmanager
+    command:
+      - --config.file=/etc/alertmanager/alertmanager.yml
+    volumes:
+      - ./alertmanager/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - alertmanager_data:/alertmanager
     ports:
-    - 6379:6379
+      - "127.0.0.1:9093:9093"
+    restart: unless-stopped
+    networks:
+      - back-tier
 
 volumes:
   prometheus_data:
   grafana_data:
+  alertmanager_data:
 
 networks:
-  monitoring:
+  front-tier:
+    driver: bridge
+  back-tier:
     driver: bridge
